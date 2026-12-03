@@ -122,8 +122,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          _JournalCard(state: state),
           const SizedBox(height: 20),
           Text('How are you feeling?', style: t.titleMedium),
           const SizedBox(height: 8),
@@ -148,6 +146,8 @@ class HomeScreen extends StatelessWidget {
               ActionChip(
                   label: Text(s), onPressed: () => _openChat(context, s)),
           ]),
+          const SizedBox(height: 24),
+          _JournalCard(state: state),
         ],
       ),
     );

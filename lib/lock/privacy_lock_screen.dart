@@ -5,9 +5,22 @@ import 'lock_controller.dart';
 import 'pin_pad.dart';
 
 /// Settings › Privacy lock.
-class PrivacyLockScreen extends StatelessWidget {
+class PrivacyLockScreen extends StatefulWidget {
   const PrivacyLockScreen({super.key, required this.lock});
   final LockController lock;
+
+  @override
+  State<PrivacyLockScreen> createState() => _PrivacyLockScreenState();
+}
+
+class _PrivacyLockScreenState extends State<PrivacyLockScreen> {
+  LockController get lock => widget.lock;
+
+  @override
+  void initState() {
+    super.initState();
+    lock.refreshBiometrics();
+  }
 
   Future<void> _turnOn(BuildContext context) async {
     final nav = Navigator.of(context);

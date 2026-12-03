@@ -193,8 +193,9 @@ void main() {
     await _start(tester, state);
     await _skipOnboarding(tester);
 
+    await tester.scrollUntilVisible(find.byKey(const Key('open-journal')), 200);
+    await _settle(tester);
     expect(find.textContaining('No pressure, ever'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('open-journal')));
     await tester.tap(find.byKey(const Key('open-journal')));
     await _settle(tester);
     expect(find.byKey(const Key('streak-card')), findsOneWidget);

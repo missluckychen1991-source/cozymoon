@@ -117,9 +117,18 @@ class LockController extends ChangeNotifier {
       // No secure storage (for example in tests): the lock stays off.
       _pinHash = null;
     }
-    _biometricsAvailable = await _bio.available();
+    // Only ask the phone about fingerprints once the lock is in use.
+    if (enabled) await refreshBiometrics();
     // Opening the app always asks first.
     _locked = enabled;
+    notifyListeners();
+  }
+
+  /// Checks whether this phone has fingerprint or face unlock set up.
+  Future<void> refreshBiometrics() async {
+    final available = await _bio.available();
+    if (available == _biometricsAvailable) return;
+    _biometricsAvailable = available;
     notifyListeners();
   }
 
@@ -128,6 +137,7 @@ class LockController extends ChangeNotifier {
     _checkPin(pin);
     await _savePin(pin);
     final code = await _newRecoveryCode();
+    await refreshBiometrics();
     _locked = false;
     _needsNewPin = false;
     await _resetFailures();
