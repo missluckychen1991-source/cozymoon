@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'cycle/cycle_models.dart' show addDays, dateOnly;
 import 'cycle/cycle_store.dart';
+import 'journal/journal_store.dart';
+import 'lock/lock_controller.dart';
 import 'models/cycle.dart';
 import 'models/profile.dart';
 import 'services/ambient_service.dart';
@@ -13,12 +15,17 @@ class AppState extends ChangeNotifier {
   AppState(
       {ProfileStore? store,
       AmbientService? ambient,
-      CycleController? cycleTracker})
+      CycleController? cycleTracker,
+      LockController? lock,
+      JournalController? journal})
       : _store = store ?? ProfileStore(),
         ambient = ambient ?? AmbientService(),
-        cycleTracker = cycleTracker ?? CycleController() {
+        cycleTracker = cycleTracker ?? CycleController(),
+        lock = lock ?? LockController(),
+        journal = journal ?? JournalController() {
     this.cycleTracker.onCycleChanged = _syncCycleToProfile;
     this.cycleTracker.addListener(notifyListeners);
+    this.journal.addListener(notifyListeners);
   }
 
   final ProfileStore _store;
@@ -28,6 +35,12 @@ class AppState extends ChangeNotifier {
 
   /// The period tracker: logs, forecast, reminders.
   final CycleController cycleTracker;
+
+  /// The optional PIN lock in front of everything.
+  final LockController lock;
+
+  /// The mood-and-body journal and its gentle streaks.
+  final JournalController journal;
   Profile _profile = const Profile();
   bool _loaded = false;
   bool nightMode = false;
@@ -42,6 +55,8 @@ class AppState extends ChangeNotifier {
     await cycleTracker.load(
         seedLastStart: _profile.lastPeriodStart,
         typicalLength: _profile.cycleLength);
+    await lock.load();
+    await journal.load();
     _loaded = true;
     notifyListeners();
   }
@@ -82,6 +97,8 @@ class AppState extends ChangeNotifier {
   Future<void> reset() async {
     await _store.clear();
     await cycleTracker.eraseAll();
+    await journal.eraseAll();
+    await lock.disable();
     _profile = const Profile();
     notifyListeners();
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../cycle/cycle_models.dart' show daysBetween;
+import '../journal/journal_screen.dart';
+import '../journal/streaks.dart';
 import '../models/cycle.dart';
 import '../models/profile.dart';
 import '../widgets/companion.dart';
@@ -120,6 +122,8 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          _JournalCard(state: state),
           const SizedBox(height: 20),
           Text('How are you feeling?', style: t.titleMedium),
           const SizedBox(height: 8),
@@ -145,6 +149,52 @@ class HomeScreen extends StatelessWidget {
                   label: Text(s), onPressed: () => _openChat(context, s)),
           ]),
         ],
+      ),
+    );
+  }
+}
+
+/// A doorway to the mood-and-body journal, with its gentle streak.
+class _JournalCard extends StatelessWidget {
+  const _JournalCard({required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final journal = state.journal;
+    final streak = journal.streak;
+    final subtitle = journal.settings.showStreaks
+        ? gentleNote(streak)
+        : (streak.todayDone
+            ? 'Today\'s page is written. Tap to add more.'
+            : 'A minute for your mood and body, whenever you like.');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('open-journal'),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => JournalScreen(journal: journal))),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(children: [
+            Text(
+                journal.settings.showStreaks && streak.current > 0
+                    ? '🕯️'
+                    : '📓',
+                style: const TextStyle(fontSize: 32)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Mood & body journal', style: t.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: t.bodyMedium),
+                  ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
