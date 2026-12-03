@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'cycle/cloud_sync.dart';
+import 'cycle/cycle_store.dart';
+import 'cycle/notification_service.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'theme.dart';
@@ -16,7 +19,12 @@ Future<void> main() async {
   } catch (_) {
     // No Firebase yet: the friend uses warm offline replies.
   }
-  final state = AppState();
+  final state = AppState(
+    cycleTracker: CycleController(
+      cloud: FirestoreCycleCloud(),
+      reminders: LocalReminderScheduler(),
+    ),
+  );
   await state.load();
   runApp(CozyMoonApp(state: state));
 }
