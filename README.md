@@ -14,6 +14,8 @@ Built with **Flutter** (Android first, iPhone later) and **Firebase**.
 | 2 | The Tea Table (anonymous Q&A with a private first answer) | ✅ done |
 | 3 | Cozy Nook (games, stories, calm videos, soft sounds) | ✅ done |
 | 4 | Learning Hub (3 gentle steps a day), closed test on Google Play | ✅ app done, store steps in [docs/play-store.md](docs/play-store.md) |
+| + | Period tracker and forecast (Cycle tab) | ✅ done |
+| + | Patterns, perimenopause mode, health flags, doctor summary, phase self-care | ✅ done |
 
 ## What works now
 
@@ -53,7 +55,39 @@ Built with **Flutter** (Android first, iPhone later) and **Firebase**.
   and muscle banking, luteal cravings, sleep through your cycle). A new day
   unlocks each calendar day, *Preview tomorrow* lets her peek ahead, and
   earlier days stay open to revisit.
-- **Privacy:** profile, check-ins, cycle dates and saved chat stay on the phone.
+- **Cycle tab (period tracker):** a month calendar to log flow, pain (0 to
+  10), mood, symptoms (including midlife ones like hot flashes, night sweats,
+  brain fog) and a private note. Quick buttons: *My period started today*,
+  *Log past dates*, *How I feel today*. The forecast averages the last 6
+  cycles, weighting recent ones most, ignores a likely skipped period, and
+  shows a date range with a confidence label (*Rough guess*, *Fairly
+  confident*, *Confident*), plus an optional fertile-window estimate (never
+  birth control). A life-stage setting (regular, perimenopause, menopause,
+  not sure) widens the range and changes the wording. Gentle doctor notes
+  appear for irregular cycles, very short or long cycles, 3 months without a
+  period, bleeding over 8 days, very heavy flow, strong pain, spotting
+  between periods, and (marked urgent) any bleeding after menopause.
+  Reminders, each switchable: period coming soon, a daily log nudge, and
+  checkups and screenings with her own due dates (yearly checkup, pelvic
+  exam, Pap/HPV, mammogram, bone density, colon, skin, dentist, eyes).
+  Notifications use discreet wording by default. Export a doctor summary or
+  all logs as CSV (copy or email), or delete everything in one tap.
+  Logic: `lib/cycle/forecast.dart`, tests in `test/forecast_test.dart`.
+- **My Patterns (from the Cycle tab):** cozy self-care ideas for today's
+  phase (iron-rich food, heat pad, gentle yoga, early nights, calm videos in
+  the Cozy Nook); symptom and mood patterns tied to her real cycles ("low
+  mood tends to show up about 3 days before your period"); a month-by-month
+  trend chart; **perimenopause mode** (cycle length drift, skipped periods,
+  hot flash, sleep and mood trends, and "what's normal at this stage" tips
+  based on STRAW+10); soft doctor prompts for very heavy flow, long or
+  frequent cycles, strong pain and bleeding between periods; and a
+  doctor-visit summary to share as a PDF or copy as text. All worked out on
+  the phone and never diagnostic. Logic: `lib/insights/`, tests in
+  `test/insights_test.dart`.
+- **Privacy:** profile, check-ins, cycle logs and saved chat stay on the phone.
+  Cycle logs can optionally be backed up to the user's own private Firestore
+  space (`users/{uid}/cycleDays`, anonymous sign-in, rules allow only that
+  account); turning backup off deletes the cloud copy.
 
 ## Try it without publishing
 
@@ -80,7 +114,9 @@ The app runs without Firebase: the friend then uses offline replies.
 4. Get a Gemini API key from https://aistudio.google.com/apikey and store it:
    `firebase functions:secrets:set GEMINI_API_KEY`
 5. Turn on Firestore in the Firebase console (production mode).
-6. Deploy the functions and the locked-down Firestore rules:
+6. For the optional private cycle backup, turn on **Anonymous** sign-in under
+   Authentication > Sign-in method.
+7. Deploy the functions and the locked-down Firestore rules:
    `cd functions && npm install && cd .. && firebase deploy --only functions,firestore:rules`
 
 ## Choosing the calm videos

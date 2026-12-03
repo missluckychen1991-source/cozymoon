@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../cycle/cycle_models.dart' show daysBetween;
+import '../journal/journal_screen.dart';
+import '../journal/streaks.dart';
 import '../models/cycle.dart';
 import '../models/profile.dart';
 import '../widgets/companion.dart';
@@ -33,6 +36,16 @@ class HomeScreen extends StatelessWidget {
           ? '$hello $name. Cocoon season. Be extra soft with yourself.'
           : '$hello $name! Pull up a chair, the tea is warm.',
     };
+  }
+
+  String _nextHint(AppState state) {
+    final f = state.cycleTracker.forecast;
+    if (!f.hasData) return 'Tap to start your period tracker →';
+    if (f.onPeriod) return 'Tap to log how today feels →';
+    if (f.daysLate > 0) return 'Running a little late · tap for details →';
+    final days = daysBetween(state.cycleTracker.today, f.nextStart!);
+    if (days <= 0) return 'Period could start any day · tap to log →';
+    return 'Next period in about $days days · tap for your calendar →';
   }
 
   Future<void> _openChat(BuildContext context, [String? starter]) async {
@@ -85,20 +98,28 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Card(
             color: scheme.primary.withValues(alpha: 0.1),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        c.day == null
-                            ? '${c.mode.emoji} ${c.mode.label}'
-                            : 'Day ${c.day} · ${c.mode.emoji} ${c.mode.label}',
-                        key: const Key('phase'),
-                        style: t.titleLarge),
-                    const SizedBox(height: 6),
-                    Text(c.mode.blurb, style: t.bodyMedium),
-                  ]),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('open-cycle'),
+              onTap: () =>
+                  context.findAncestorStateOfType<HomeShellState>()?.goTo(1),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          c.day == null
+                              ? '${c.mode.emoji} ${c.mode.label}'
+                              : 'Day ${c.day} · ${c.mode.emoji} ${c.mode.label}',
+                          key: const Key('phase'),
+                          style: t.titleLarge),
+                      const SizedBox(height: 6),
+                      Text(c.mode.blurb, style: t.bodyMedium),
+                      const SizedBox(height: 6),
+                      Text(_nextHint(state), style: t.labelLarge),
+                    ]),
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -125,7 +146,55 @@ class HomeScreen extends StatelessWidget {
               ActionChip(
                   label: Text(s), onPressed: () => _openChat(context, s)),
           ]),
+          const SizedBox(height: 24),
+          _JournalCard(state: state),
         ],
+      ),
+    );
+  }
+}
+
+/// A doorway to the mood-and-body journal, with its gentle streak.
+class _JournalCard extends StatelessWidget {
+  const _JournalCard({required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final journal = state.journal;
+    final streak = journal.streak;
+    final subtitle = journal.settings.showStreaks
+        ? gentleNote(streak)
+        : (streak.todayDone
+            ? 'Today\'s page is written. Tap to add more.'
+            : 'A minute for your mood and body, whenever you like.');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('open-journal'),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => JournalScreen(journal: journal))),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(children: [
+            Text(
+                journal.settings.showStreaks && streak.current > 0
+                    ? '🕯️'
+                    : '📓',
+                style: const TextStyle(fontSize: 32)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Mood & body journal', style: t.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: t.bodyMedium),
+                  ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
