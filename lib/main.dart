@@ -6,6 +6,7 @@ import 'app_state.dart';
 import 'cycle/cloud_sync.dart';
 import 'cycle/cycle_store.dart';
 import 'cycle/notification_service.dart';
+import 'rituals/ritual_controller.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'theme.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
       cloud: FirestoreCycleCloud(),
       reminders: LocalReminderScheduler(),
     ),
+    rituals: RitualController(reminders: LocalReminderScheduler.rituals()),
   );
   await state.load();
   runApp(CozyMoonApp(state: state));

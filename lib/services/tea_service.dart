@@ -64,7 +64,7 @@ class TeaService {
           for (final p in (res.data['posts'] as List? ?? const []))
             TeaPost.fromJson(_deepCast(p)),
         ];
-        if (posts.isEmpty) posts = seedPosts();
+        posts = withMissingSeeds(posts);
       } catch (_) {
         posts = _cache.isNotEmpty ? _cache : seedPosts();
       }
@@ -137,6 +137,10 @@ class TeaService {
           "Periods can be so unfair, and you're not being dramatic. Warmth on your belly, water, "
               'and rest really do help. If the pain stops you from living your day, that is worth '
               'telling a doctor about. You deserve to be taken seriously.',
+        TeaTag.perimenopause =>
+          "The 40s hormone rollercoaster is so real, and you're far from the only one riding it. "
+              'Swings in sleep, mood, heat and cycles are really common in perimenopause. You '
+              "don't have to just put up with it: a doctor can talk you through options that fit you.",
         TeaTag.aging =>
           "Bodies change through the 30s, 40s and beyond, and so many women feel exactly what you're "
               "describing. It's usually a shift, not a breakdown. Keep noticing, be curious, and check "
@@ -261,9 +265,9 @@ class TeaService {
     final raw = prefs.getString(_localKey);
     if (raw == null) return seedPosts();
     try {
-      return [
+      return withMissingSeeds([
         for (final p in jsonDecode(raw) as List) TeaPost.fromJson(_deepCast(p))
-      ];
+      ]);
     } catch (_) {
       return seedPosts();
     }

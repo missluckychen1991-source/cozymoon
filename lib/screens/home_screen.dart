@@ -7,6 +7,7 @@ import '../models/profile.dart';
 import '../widgets/companion.dart';
 import 'chat_screen.dart';
 import 'home_shell.dart';
+import 'rituals_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -144,6 +145,28 @@ class HomeScreen extends StatelessWidget {
               ActionChip(
                   label: Text(s), onPressed: () => _openChat(context, s)),
           ]),
+          const SizedBox(height: 20),
+          Builder(builder: (context) {
+            final (done, total) = state.rituals.summary;
+            return Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                key: const Key('open-rituals'),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                leading: const Text('🕯️', style: TextStyle(fontSize: 26)),
+                title: const Text("Today's little rituals"),
+                subtitle: Text(total == 0
+                    ? 'Water, stretching, breathing and a cosy wind-down'
+                    : done == total
+                        ? 'All $total done. So proud of you 💛'
+                        : '$done of $total done today'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RitualsScreen())),
+              ),
+            );
+          }),
         ],
       ),
     );

@@ -3,39 +3,70 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../rituals/rituals.dart' show ritualBaseId, ritualIdLimit;
 import 'cycle_store.dart';
 import 'reminders.dart';
 
 /// Local notifications on the phone. Nothing goes through a server.
 class LocalReminderScheduler implements ReminderScheduler {
-  final _plugin = FlutterLocalNotificationsPlugin();
-  bool _ready = false;
+  /// Each scheduler owns a block of notification ids, so the cycle reminders
+  /// and the daily rituals can be re-planned without touching each other.
+  LocalReminderScheduler({
+    this.minId = 0,
+    this.maxId = 999,
+    String channelId = 'cozymoon_gentle',
+    String channelName = 'Gentle reminders',
+    String channelDescription =
+        'Period heads-ups, daily check-ins and checkup reminders',
+  }) : _details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            channelName,
+            channelDescription: channelDescription,
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            // Hidden content on the lock screen; she sees it after unlocking.
+            visibility: NotificationVisibility.private,
+          ),
+        );
+
+  /// For the daily rituals (water, stretch, breathing, wind-down).
+  factory LocalReminderScheduler.rituals() => LocalReminderScheduler(
+        minId: ritualBaseId,
+        maxId: ritualIdLimit - 1,
+        channelId: 'cozymoon_rituals',
+        channelName: 'Daily rituals',
+        channelDescription: 'Water, stretching, breathing and wind-down nudges',
+      );
+
+  final int minId;
+  final int maxId;
+  final NotificationDetails _details;
+
+  static final _plugin = FlutterLocalNotificationsPlugin();
+  static Future<bool>? _ready;
 
   bool get _supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'cozymoon_gentle',
-      'Gentle reminders',
-      channelDescription:
-          'Period heads-ups, daily check-ins and checkup reminders',
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
-      // Hidden content on the lock screen; she sees it after unlocking.
-      visibility: NotificationVisibility.private,
-    ),
-  );
+  bool _mine(int id) => id >= minId && id <= maxId;
+
+  Future<void> _cancelMine() async {
+    final pending = await _plugin.pendingNotificationRequests();
+    for (final p in pending) {
+      if (_mine(p.id)) await _plugin.cancel(p.id);
+    }
+  }
 
   Future<bool> _init() async {
     if (!_supported) return false;
-    if (_ready) return true;
-    tzdata.initializeTimeZones();
-    await _plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-    ));
-    _ready = true;
-    return true;
+    return _ready ??= () async {
+      tzdata.initializeTimeZones();
+      await _plugin.initialize(const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ));
+      return true;
+    }();
   }
 
   @override
@@ -49,8 +80,8 @@ class LocalReminderScheduler implements ReminderScheduler {
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {
     if (!await _init()) return;
-    await _plugin.cancelAll();
-    for (final r in reminders) {
+    await _cancelMine();
+    for (final r in reminders.where((r) => _mine(r.id))) {
       // An absolute moment, so the phone's own time zone is respected.
       await _plugin.zonedSchedule(
         r.id,
@@ -66,6 +97,6 @@ class LocalReminderScheduler implements ReminderScheduler {
   @override
   Future<void> cancelAll() async {
     if (!await _init()) return;
-    await _plugin.cancelAll();
+    await _cancelMine();
   }
 }

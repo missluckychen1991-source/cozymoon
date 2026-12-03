@@ -26,6 +26,20 @@ void main() {
     expect(find.text('Confide or Ask Me Anything'), findsOneWidget);
   });
 
+  testWidgets('Home opens the daily rituals', (tester) async {
+    await tester.pumpWidget(await _app(tester));
+    await tester.tap(find.byKey(const Key('skip')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.byKey(const Key('open-rituals')), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('0 of 5 done today'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-rituals')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Daily rituals 🕯️'), findsOneWidget);
+  });
+
   testWidgets('chat replies offline and shows crisis help', (tester) async {
     await tester.pumpWidget(await _app(tester));
     await tester.tap(find.byKey(const Key('skip')));

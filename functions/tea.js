@@ -1,6 +1,6 @@
 // Pure helpers for the Tea Table, testable without Firebase.
 
-const TAGS = ['period', 'aging', 'solo', 'venting'];
+const TAGS = ['period', 'perimenopause', 'aging', 'solo', 'venting'];
 const FIRST = ['Cozy', 'Quiet', 'Sleepy', 'Warm', 'Minty', 'Gentle', 'Soft', 'Sunny',
   'Velvet', 'Misty', 'Honey', 'Little', 'Brave', 'Calm', 'Rosy', 'Lazy'];
 const SECOND = ['Matcha', 'Fern', 'Plum', 'Ginger', 'Owl', 'Biscuit', 'Moth', 'Cloud',
@@ -93,4 +93,29 @@ function toClientPost(id, d) {
   };
 }
 
-module.exports = { TAGS, alias, quickCheck, MODERATION_PROMPT, parseModeration, firstAnswerPrompt, toClientPost };
+/** Seed posts whose ids aren't on the table yet. */
+function missingSeeds(existingIds, seed) {
+  const have = new Set(existingIds);
+  return seed.filter((p) => !have.has(p.id));
+}
+
+/** Firestore document for a seed post, created [hoursAgo] before [now]. */
+function seedDoc(p, now, toTimestamp) {
+  const created = now - p.hoursAgo * 3600e3;
+  return {
+    alias: p.alias,
+    tag: p.tag,
+    text: p.text,
+    hugs: p.hugs,
+    createdAt: toTimestamp(created),
+    replies: p.replies.map((r, i) => ({
+      id: `${p.id}-r${i}`,
+      alias: r.alias,
+      text: r.text,
+      hugs: r.hugs,
+      createdAt: toTimestamp(created + (i + 1) * 30 * 60e3),
+    })),
+  };
+}
+
+module.exports = { TAGS, missingSeeds, seedDoc, alias, quickCheck, MODERATION_PROMPT, parseModeration, firstAnswerPrompt, toClientPost };
