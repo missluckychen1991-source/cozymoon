@@ -5,8 +5,12 @@ import '../cycle/cycle_models.dart';
 import '../cycle/cycle_store.dart';
 import '../cycle/forecast.dart';
 import '../theme.dart';
+import '../widgets/self_care_card.dart';
 import 'cycle_settings_screen.dart';
 import 'day_log_sheet.dart';
+import 'home_shell.dart';
+import 'insights_screen.dart';
+import 'visit_summary_sheet.dart';
 
 const _months = [
   'January', 'February', 'March', 'April', 'May', 'June', //
@@ -35,6 +39,25 @@ class _CycleScreenState extends State<CycleScreen> {
       return;
     }
     await showDayLogSheet(context, c, day);
+  }
+
+  /// The Cozy Nook tab, where the calm videos live.
+  static const _nookTab = 3;
+
+  void _openNook() =>
+      context.findAncestorStateOfType<HomeShellState>()?.goTo(_nookTab);
+
+  void _openInsights(CycleController c) {
+    final shell = context.findAncestorStateOfType<HomeShellState>();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (route) => InsightsScreen(
+        controller: c,
+        onOpenNook: () {
+          Navigator.of(route).pop();
+          shell?.goTo(_nookTab);
+        },
+      ),
+    ));
   }
 
   Future<void> _logDates(CycleController c) async {
@@ -84,6 +107,23 @@ class _CycleScreenState extends State<CycleScreen> {
                 const SizedBox(height: 12),
                 _NoteCard(note: n),
               ],
+              if (f.notes.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    key: const Key('notes-visit-summary'),
+                    onPressed: () => showVisitSummarySheet(context, c),
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('Make a doctor-visit summary'),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              SelfCareCard(
+                controller: c,
+                count: 2,
+                onOpenNook: _openNook,
+                onMore: () => _openInsights(c),
+              ),
               if (c.syncError != null) ...[
                 const SizedBox(height: 12),
                 Text('☁️ ${c.syncError!}',

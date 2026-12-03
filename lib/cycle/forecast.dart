@@ -59,6 +59,7 @@ enum NoteKind {
   heavyFlow,
   severePain,
   spotting,
+  bleedingBetween,
 }
 
 class HealthNote {
@@ -459,7 +460,36 @@ class CycleForecaster {
       ));
     }
 
+    // A short, light bleed that comes well before the next period is due
+    // (rather than a real new cycle) in the last 3 months.
+    final between = <Period>[
+      for (var i = 1; i < periods.length; i++)
+        if (daysBetween(periods[i].start, now) <= 90 &&
+            periods[i].length <= 3 &&
+            daysBetween(periods[i - 1].start, periods[i].start) < 18 &&
+            !_hasFlowAbove(byDate, periods[i], FlowLevel.light))
+          periods[i],
+    ];
+    if (between.isNotEmpty) {
+      notes.add(const HealthNote(
+        NoteKind.bleedingBetween,
+        'Bleeding between periods',
+        'You logged a short, light bleed in the middle of a cycle. It can '
+            'be harmless (hormone shifts, a new pill, an IUD), but bleeding '
+            'between periods should be checked, especially if it happens '
+            'again or after sex. $doctor',
+      ));
+    }
+
     return notes;
+  }
+
+  static bool _hasFlowAbove(
+      Map<DateTime, DayLog> byDate, Period p, FlowLevel level) {
+    for (var d = p.start; !d.isAfter(p.end); d = addDays(d, 1)) {
+      if ((byDate[d]?.flow.index ?? 0) > level.index) return true;
+    }
+    return false;
   }
 
   static double _median(List<int> values) {
