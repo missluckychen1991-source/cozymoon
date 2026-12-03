@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cozymoon/models/profile.dart';
 import 'package:cozymoon/models/tea.dart';
 import 'package:cozymoon/screens/tea_table_screen.dart';
@@ -12,13 +14,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('8 seeded posts with 2 or 3 replies each', () {
+  test('13 seeded posts with 2 or 3 replies each', () {
     final posts = seedPosts();
-    expect(posts, hasLength(8));
+    expect(posts, hasLength(13));
+    expect(posts.map((p) => p.id).toSet(), hasLength(13));
     for (final p in posts) {
       expect(p.replies.length, inInclusiveRange(2, 3));
     }
     expect(posts.map((p) => p.tag).toSet(), TeaTag.values.toSet());
+  });
+
+  test('a table saved by an older version gets the new topics once', () async {
+    final old = seedPosts().take(8).toList(); // what older versions seeded
+    expect(old, hasLength(8));
+    final topped = withMissingSeeds(old);
+    expect(topped, hasLength(13));
+    expect(topped.where((p) => p.tag == TeaTag.perimenopause), isNotEmpty);
+    expect(withMissingSeeds(topped), hasLength(13));
+
+    SharedPreferences.setMockInitialValues({
+      'cozymoon.tea.local.v1': jsonEncode([for (final p in old) p.toJson()]),
+    });
+    final feed = await TeaService().feed();
+    expect(feed.map((p) => p.id), containsAll(['seed9', 'seed13']));
   });
 
   test('kindness check', () {

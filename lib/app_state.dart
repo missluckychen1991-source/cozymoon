@@ -6,6 +6,7 @@ import 'cycle/cycle_models.dart' show addDays, dateOnly;
 import 'cycle/cycle_store.dart';
 import 'models/cycle.dart';
 import 'models/profile.dart';
+import 'rituals/ritual_controller.dart';
 import 'services/ambient_service.dart';
 import 'services/profile_store.dart';
 
@@ -13,12 +14,15 @@ class AppState extends ChangeNotifier {
   AppState(
       {ProfileStore? store,
       AmbientService? ambient,
-      CycleController? cycleTracker})
+      CycleController? cycleTracker,
+      RitualController? rituals})
       : _store = store ?? ProfileStore(),
         ambient = ambient ?? AmbientService(),
-        cycleTracker = cycleTracker ?? CycleController() {
+        cycleTracker = cycleTracker ?? CycleController(),
+        rituals = rituals ?? RitualController() {
     this.cycleTracker.onCycleChanged = _syncCycleToProfile;
     this.cycleTracker.addListener(notifyListeners);
+    this.rituals.addListener(notifyListeners);
   }
 
   final ProfileStore _store;
@@ -28,6 +32,9 @@ class AppState extends ChangeNotifier {
 
   /// The period tracker: logs, forecast, reminders.
   final CycleController cycleTracker;
+
+  /// Daily rituals: water, nourishing bites, stretch, breathing, wind-down.
+  final RitualController rituals;
   Profile _profile = const Profile();
   bool _loaded = false;
   bool nightMode = false;
@@ -42,6 +49,7 @@ class AppState extends ChangeNotifier {
     await cycleTracker.load(
         seedLastStart: _profile.lastPeriodStart,
         typicalLength: _profile.cycleLength);
+    await rituals.load();
     _loaded = true;
     notifyListeners();
   }
@@ -82,6 +90,7 @@ class AppState extends ChangeNotifier {
   Future<void> reset() async {
     await _store.clear();
     await cycleTracker.eraseAll();
+    await rituals.eraseAll();
     _profile = const Profile();
     notifyListeners();
   }
