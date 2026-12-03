@@ -1,5 +1,7 @@
 package app.cozymoon.cozymoon
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity: FlutterActivity()
+// A FragmentActivity so the optional privacy lock can show the
+// fingerprint / face unlock prompt.
+class MainActivity: FlutterFragmentActivity()
