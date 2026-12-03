@@ -15,6 +15,7 @@ Built with **Flutter** (Android first, iPhone later) and **Firebase**.
 | 3 | Cozy Nook (games, stories, calm videos, soft sounds) | ✅ done |
 | 4 | Learning Hub (3 gentle steps a day), closed test on Google Play | ✅ app done, store steps in [docs/play-store.md](docs/play-store.md) |
 | + | Period tracker and forecast (Cycle tab) | ✅ done |
+| + | Patterns, perimenopause mode, health flags, doctor summary, phase self-care | ✅ done |
 
 ## What works now
 
@@ -72,6 +73,17 @@ Built with **Flutter** (Android first, iPhone later) and **Firebase**.
   Notifications use discreet wording by default. Export a doctor summary or
   all logs as CSV (copy or email), or delete everything in one tap.
   Logic: `lib/cycle/forecast.dart`, tests in `test/forecast_test.dart`.
+- **My Patterns (from the Cycle tab):** cozy self-care ideas for today's
+  phase (iron-rich food, heat pad, gentle yoga, early nights, calm videos in
+  the Cozy Nook); symptom and mood patterns tied to her real cycles ("low
+  mood tends to show up about 3 days before your period"); a month-by-month
+  trend chart; **perimenopause mode** (cycle length drift, skipped periods,
+  hot flash, sleep and mood trends, and "what's normal at this stage" tips
+  based on STRAW+10); soft doctor prompts for very heavy flow, long or
+  frequent cycles, strong pain and bleeding between periods; and a
+  doctor-visit summary to share as a PDF or copy as text. All worked out on
+  the phone and never diagnostic. Logic: `lib/insights/`, tests in
+  `test/insights_test.dart`.
 - **Privacy:** profile, check-ins, cycle logs and saved chat stay on the phone.
   Cycle logs can optionally be backed up to the user's own private Firestore
   space (`users/{uid}/cycleDays`, anonymous sign-in, rules allow only that

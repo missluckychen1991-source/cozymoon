@@ -7,6 +7,7 @@ import '../cycle/cycle_store.dart';
 import '../cycle/export.dart';
 import '../cycle/screenings.dart';
 import 'cycle_screen.dart' show shortDate;
+import 'visit_summary_sheet.dart';
 
 /// Life stage, reminders, checkups, backup, export and delete.
 class CycleSettingsScreen extends StatelessWidget {
@@ -191,9 +192,8 @@ class CycleSettingsScreen extends StatelessWidget {
   }
 
   Future<void> _export(BuildContext context) async {
-    final summary = doctorSummary(controller.forecast, controller.periods,
-        controller.logs.values.toList(),
-        today: controller.today);
+    final screen = context;
+    final summary = visitSummaryFor(controller).toText();
     final csv = logsToCsv(controller.logs.values);
     await showModalBottomSheet<void>(
       context: context,
@@ -215,6 +215,16 @@ class CycleSettingsScreen extends StatelessWidget {
             onPressed: () => _copy(context, summary, 'Doctor summary copied'),
             icon: const Icon(Icons.medical_information_outlined),
             label: const Text('Copy doctor summary'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('export-visit-pdf'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              showVisitSummarySheet(screen, controller);
+            },
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Doctor summary as PDF'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
