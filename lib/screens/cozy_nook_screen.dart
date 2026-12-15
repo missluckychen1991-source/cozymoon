@@ -14,6 +14,7 @@ import '../nook/story_reader.dart';
 import '../nook/tea_pour.dart';
 import '../nook/video_player.dart';
 import '../services/story_service.dart';
+import '../widgets/cozy_picks.dart';
 
 /// Stress relief for hard days: games, stories, calm videos and soft sounds.
 class CozyNookScreen extends StatefulWidget {
@@ -222,6 +223,8 @@ class _CozyNookScreenState extends State<CozyNookScreen> {
               child: SoundMixer(ambient: ambient),
             ),
           ),
+          const SizedBox(height: 12),
+          const CozyPicksCard(),
         ],
       ),
     );
