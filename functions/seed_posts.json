@@ -168,5 +168,125 @@
         "hugs": 8
       }
     ]
+  },
+  {
+    "id": "seed9",
+    "alias": "Moonlit Fig #24",
+    "tag": "perimenopause",
+    "text": "44 and my cycle has gone feral. 23 days, then 38, then 26. Nobody warned me it could start this early. Is this perimenopause? How did you know?",
+    "hoursAgo": 2,
+    "hugs": 33,
+    "replies": [
+      {
+        "alias": "Cedar Chai #58",
+        "text": "Same at 43! Irregular cycles were my first sign, then the 3 a.m. wake-ups. Logging my cycles for a few months made the doctor chat so much easier.",
+        "hugs": 17
+      },
+      {
+        "alias": "Soft Clover #09",
+        "text": "My doctor said it's very common in the 40s, but she still checked my thyroid and iron to rule other stuff out. Worth asking for that.",
+        "hugs": 12
+      },
+      {
+        "alias": "Plum Lantern #71",
+        "text": "Reminder from someone who learned the hard way: you can still get pregnant in perimenopause. Keep the contraception going until your doctor says stop 🙃",
+        "hugs": 21
+      }
+    ]
+  },
+  {
+    "id": "seed10",
+    "alias": "Velvet Kettle #36",
+    "tag": "perimenopause",
+    "text": "Night sweats again. Changed my pajamas twice and I'm wide awake at 3 a.m. What actually helps you sleep through hot flashes?",
+    "hoursAgo": 7,
+    "hugs": 38,
+    "replies": [
+      {
+        "alias": "Breezy Moth #44",
+        "text": "Fan pointed at the bed, a breathable sheet, and a second pillowcase in the freezer. Swapping it mid-night feels like a spa.",
+        "hugs": 19
+      },
+      {
+        "alias": "Honey Fern #15",
+        "text": "Cutting wine on weeknights helped me more than I wanted it to 😅 Slow breathing when a flash starts takes the panic out of it too.",
+        "hugs": 11
+      },
+      {
+        "alias": "Amber Owl #62",
+        "text": "If it's wrecking your sleep, tell your doctor. There are hormone and non-hormone options now. I waited two years and wish I hadn't.",
+        "hugs": 16
+      }
+    ]
+  },
+  {
+    "id": "seed11",
+    "alias": "Foggy Biscuit #53",
+    "tag": "perimenopause",
+    "text": "Forgot a word mid-sentence in a meeting today and my face went hot. Brain fog in your 40s is so humbling. Does it get better?",
+    "hoursAgo": 20,
+    "hugs": 27,
+    "replies": [
+      {
+        "alias": "Sage Teacup #31",
+        "text": "From what my doctor said, it often eases once hormones settle. Sleep made the biggest difference for me. Bad sleep week = word soup week.",
+        "hugs": 13
+      },
+      {
+        "alias": "Lemon Sparrow #67",
+        "text": "I keep a notes app for everything now and call it my second brain. No shame, it's just a tool.",
+        "hugs": 8
+      }
+    ]
+  },
+  {
+    "id": "seed12",
+    "alias": "Cosy Ginger #48",
+    "tag": "period",
+    "text": "Cramps hit the second I got on the bus home. What's your best trick for when you're out and can't lie down?",
+    "hoursAgo": 5,
+    "hugs": 24,
+    "replies": [
+      {
+        "alias": "Warm Pebble #19",
+        "text": "Stick-on heat patches! They go under your clothes and nobody knows. I keep two in every bag.",
+        "hugs": 15
+      },
+      {
+        "alias": "Quiet Willow #26",
+        "text": "Slow belly breathing, out longer than in, and pressing my palm low on my belly. Sounds silly, takes the edge off.",
+        "hugs": 9
+      },
+      {
+        "alias": "Minty Plum #77",
+        "text": "I take my pain reliever as soon as the first twinge starts instead of waiting. Check with your pharmacist which one suits you.",
+        "hugs": 7
+      }
+    ]
+  },
+  {
+    "id": "seed13",
+    "alias": "Rosy Comet #11",
+    "tag": "period",
+    "text": "My cramps used to be mild and now at 41 they're worse and my periods are heavier. Normal getting-older stuff or something to check?",
+    "hoursAgo": 30,
+    "hugs": 31,
+    "replies": [
+      {
+        "alias": "Kind Thistle #40",
+        "text": "Please get it checked! Mine was fibroids, really common in the 40s and very treatable. A change from your normal is always worth a mention.",
+        "hugs": 18
+      },
+      {
+        "alias": "Oat Latte #22",
+        "text": "Heavier periods left me low on iron and exhausted. A simple blood test showed it. Ask for one if you're tired all the time.",
+        "hugs": 12
+      },
+      {
+        "alias": "Velvet Fern #59",
+        "text": "Logging flow and pain for two cycles before my appointment helped so much. The doctor took it seriously straight away 💛",
+        "hugs": 10
+      }
+    ]
   }
 ]

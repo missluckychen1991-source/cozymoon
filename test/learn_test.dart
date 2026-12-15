@@ -14,8 +14,8 @@ Future<void> _settle(WidgetTester tester, [int frames = 6]) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('9 lessons: 3 days, each with a valid quiz, idea and action', () {
-    expect(lessonDays, hasLength(3));
+  test('6 days of lessons, each with a valid quiz, idea and action', () {
+    expect(lessonDays, hasLength(6));
     for (final d in lessonDays) {
       expect(d.quiz.options.length, greaterThanOrEqualTo(2));
       expect(d.quiz.answer, inInclusiveRange(0, d.quiz.options.length - 1));
@@ -34,6 +34,34 @@ void main() {
     expect(await store.todayIndex(), 1);
     now = DateTime(2026, 12, 20);
     expect(await store.todayIndex(), lessonDays.length - 1);
+  });
+
+  test('health-after-40 lessons cite sources', () {
+    for (final theme in [
+      'Bones After 40',
+      'Your Heart After 40',
+      'Hormones After 40'
+    ]) {
+      final d = lessonDays.firstWhere((d) => d.theme == theme);
+      expect(d.sources, isNotEmpty, reason: theme);
+    }
+  });
+
+  testWidgets('a health lesson shows its sources and the disclaimer',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final heart =
+        lessonDays.firstWhere((d) => d.theme == 'Your Heart After 40');
+    await tester.pumpWidget(MaterialApp(
+        home: LessonStepScreen(day: heart, kind: StepKind.concept)));
+    await _settle(tester, 2);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('health-disclaimer')), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text(healthDisclaimer), findsOneWidget);
+    expect(find.textContaining('American Heart Association'), findsOneWidget);
   });
 
   testWidgets('finish all 3 steps today', (tester) async {

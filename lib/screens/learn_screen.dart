@@ -274,6 +274,16 @@ class _LessonStepScreenState extends State<LessonStepScreen> {
               child: Text('Why it matters: ${c.whyItMatters}'),
             ),
           ),
+          if (d.sources.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('📚 Based on guidance from', style: t.titleSmall),
+            const SizedBox(height: 4),
+            for (final s in d.sources)
+              Text('• $s', key: Key('source-$s'), style: t.bodySmall),
+            const SizedBox(height: 8),
+            Text(healthDisclaimer,
+                key: const Key('health-disclaimer'), style: t.bodySmall),
+          ],
         ];
         button = FilledButton(
             key: const Key('step-done'),

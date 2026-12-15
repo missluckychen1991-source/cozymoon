@@ -1,10 +1,11 @@
 import 'dart:math';
 
-enum TeaTag { period, aging, solo, venting }
+enum TeaTag { period, perimenopause, aging, solo, venting }
 
 extension TeaTagLabel on TeaTag {
   String get label => switch (this) {
         TeaTag.period => 'Period & Pain',
+        TeaTag.perimenopause => 'Perimenopause',
         TeaTag.aging => 'Enjoying Aging',
         TeaTag.solo => 'Solo Life',
         TeaTag.venting => 'Just Venting',
@@ -12,6 +13,7 @@ extension TeaTagLabel on TeaTag {
 
   String get emoji => switch (this) {
         TeaTag.period => '🩸',
+        TeaTag.perimenopause => '🌗',
         TeaTag.aging => '🌿',
         TeaTag.solo => '🕯️',
         TeaTag.venting => '🌀',

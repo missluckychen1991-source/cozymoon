@@ -54,29 +54,21 @@ const CRISIS_TEXT =
   "This sounds really heavy, so I've kept it private. You deserve support from a real person right now. " +
   'Please reach out to a crisis line or your local emergency number.';
 
-async function seedIfEmpty() {
-  const snap = await posts().limit(1).get();
-  if (!snap.empty) return;
-  const batch = db.batch();
-  const now = Date.now();
-  for (const p of seedPosts) {
-    const created = now - p.hoursAgo * 3600e3;
-    batch.set(posts().doc(p.id), {
-      alias: p.alias,
-      tag: p.tag,
-      text: p.text,
-      hugs: p.hugs,
-      createdAt: Timestamp.fromMillis(created),
-      replies: p.replies.map((r, i) => ({
-        id: `${p.id}-r${i}`,
-        alias: r.alias,
-        text: r.text,
-        hugs: r.hugs,
-        createdAt: Timestamp.fromMillis(created + (i + 1) * 30 * 60e3),
-      })),
-    });
+let seeded = false;
+
+/** Adds any starter posts the table doesn't have yet (once per instance). */
+async function seedMissing() {
+  if (seeded) return;
+  const refs = seedPosts.map((p) => posts().doc(p.id));
+  const snaps = await db.getAll(...refs);
+  const missing = tea.missingSeeds(snaps.filter((s) => s.exists).map((s) => s.id), seedPosts);
+  if (missing.length) {
+    const batch = db.batch();
+    const now = Date.now();
+    for (const p of missing) batch.set(posts().doc(p.id), tea.seedDoc(p, now, Timestamp.fromMillis));
+    await batch.commit();
   }
-  await batch.commit();
+  seeded = true;
 }
 
 /** Rules first, then the AI check. Returns {ok} or {ok:false, reason, crisis}. */
@@ -105,7 +97,7 @@ async function moderate(text) {
 }
 
 exports.teaFeed = onCall(opts, async () => {
-  await seedIfEmpty();
+  await seedMissing();
   const snap = await posts().orderBy('createdAt', 'desc').limit(100).get();
   return { posts: snap.docs.filter((d) => !d.get('hidden')).map((d) => tea.toClientPost(d.id, d.data())) };
 });
