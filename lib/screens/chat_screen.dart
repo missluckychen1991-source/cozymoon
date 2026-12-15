@@ -7,9 +7,9 @@ import '../widgets/crisis_banner.dart';
 
 /// Tab indexes the chat can send the user to.
 const tabFor = {
-  '🪨 Smash some rocks': 2,
-  '🏮 Breathe with the lantern': 2,
-  "✨ Today's 3 steps": 3,
+  '🪨 Smash some rocks': 3,
+  '🏮 Breathe with the lantern': 3,
+  "✨ Today's 3 steps": 4,
 };
 
 class ChatScreen extends StatefulWidget {

@@ -4,11 +4,12 @@ import '../app_state.dart';
 import '../nook/sound_mixer.dart';
 
 import 'cozy_nook_screen.dart';
+import 'cycle_screen.dart';
 import 'home_screen.dart';
 import 'learn_screen.dart';
 import 'tea_table_screen.dart';
 
-/// Bottom navigation: Home, Tea Table, Cozy Nook, Learn.
+/// Bottom navigation: Home, Cycle, Tea Table, Cozy Nook, Learn.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -25,6 +26,7 @@ class HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     const pages = [
       HomeScreen(),
+      CycleScreen(),
       TeaTableScreen(),
       CozyNookScreen(),
       LearnScreen(),
@@ -41,6 +43,10 @@ class HomeShellState extends State<HomeShell> {
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home),
                 label: 'Home'),
+            NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                selectedIcon: Icon(Icons.calendar_month),
+                label: 'Cycle'),
             NavigationDestination(
                 icon: Icon(Icons.emoji_food_beverage_outlined),
                 selectedIcon: Icon(Icons.emoji_food_beverage),

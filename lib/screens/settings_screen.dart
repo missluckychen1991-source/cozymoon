@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../journal/journal_screen.dart';
+import '../lock/privacy_lock_screen.dart';
 import '../models/profile.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -53,8 +55,38 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           const Divider(height: 32),
+          ListenableBuilder(
+            listenable: state.lock,
+            builder: (context, _) => ListTile(
+              key: const Key('open-privacy-lock'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Privacy lock'),
+              subtitle: Text(state.lock.enabled
+                  ? 'On · PIN${state.lock.useBiometrics ? ' + fingerprint or face' : ''}'
+                  : 'Off · add a PIN to keep your data private'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => PrivacyLockScreen(lock: state.lock))),
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.local_fire_department_outlined),
+            title: const Text('Journal & cozy streaks'),
+            subtitle: Text(state.journal.settings.showStreaks
+                ? 'Streaks on, with ${state.journal.settings.restDays} rest days built in'
+                : 'Streaks off'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (_) => JournalSettingsSheet(journal: state.journal),
+            ),
+          ),
+          const Divider(height: 32),
           const Text(
-            '🔒 Your nickname, check-ins and cycle dates are stored only on this phone.\n\n'
+            '🔒 Your nickname, check-ins, journal and cycle dates are stored only on this phone.\n\n'
             'CozyMoon is a wellness companion, not a medical service. It does not diagnose '
             'or treat anything. For health concerns, please talk to a doctor. In an emergency, '
             'call your local emergency number.',
