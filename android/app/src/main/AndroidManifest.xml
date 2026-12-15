@@ -4,6 +4,8 @@
     <!-- Gentle reminders: period heads-up, daily check-in, checkups. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Optional privacy lock: unlock with fingerprint or face. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
         android:label="CozyMoon"
         android:name="${applicationName}"

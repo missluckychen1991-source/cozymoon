@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'cycle/cycle_models.dart' show addDays, dateOnly;
 import 'cycle/cycle_store.dart';
+import 'journal/journal_store.dart';
+import 'lock/lock_controller.dart';
 import 'models/cycle.dart';
 import 'models/profile.dart';
 import 'rituals/ritual_controller.dart';
@@ -15,14 +17,19 @@ class AppState extends ChangeNotifier {
       {ProfileStore? store,
       AmbientService? ambient,
       CycleController? cycleTracker,
-      RitualController? rituals})
+      RitualController? rituals,
+      LockController? lock,
+      JournalController? journal})
       : _store = store ?? ProfileStore(),
         ambient = ambient ?? AmbientService(),
         cycleTracker = cycleTracker ?? CycleController(),
-        rituals = rituals ?? RitualController() {
+        rituals = rituals ?? RitualController(),
+        lock = lock ?? LockController(),
+        journal = journal ?? JournalController() {
     this.cycleTracker.onCycleChanged = _syncCycleToProfile;
     this.cycleTracker.addListener(notifyListeners);
     this.rituals.addListener(notifyListeners);
+    this.journal.addListener(notifyListeners);
   }
 
   final ProfileStore _store;
@@ -35,6 +42,12 @@ class AppState extends ChangeNotifier {
 
   /// Daily rituals: water, nourishing bites, stretch, breathing, wind-down.
   final RitualController rituals;
+
+  /// The optional PIN lock in front of everything.
+  final LockController lock;
+
+  /// The mood-and-body journal and its gentle streaks.
+  final JournalController journal;
   Profile _profile = const Profile();
   bool _loaded = false;
   bool nightMode = false;
@@ -50,6 +63,8 @@ class AppState extends ChangeNotifier {
         seedLastStart: _profile.lastPeriodStart,
         typicalLength: _profile.cycleLength);
     await rituals.load();
+    await lock.load();
+    await journal.load();
     _loaded = true;
     notifyListeners();
   }
@@ -91,6 +106,8 @@ class AppState extends ChangeNotifier {
     await _store.clear();
     await cycleTracker.eraseAll();
     await rituals.eraseAll();
+    await journal.eraseAll();
+    await lock.disable();
     _profile = const Profile();
     notifyListeners();
   }

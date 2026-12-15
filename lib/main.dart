@@ -6,6 +6,7 @@ import 'app_state.dart';
 import 'cycle/cloud_sync.dart';
 import 'cycle/cycle_store.dart';
 import 'cycle/notification_service.dart';
+import 'lock/lock_gate.dart';
 import 'rituals/ritual_controller.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
@@ -35,6 +36,14 @@ class CozyMoonApp extends StatelessWidget {
   const CozyMoonApp({super.key, required this.state});
   final AppState state;
 
+  /// The optional PIN lock sits over every screen.
+  Widget _locked(Widget child) => LockGate(
+        lock: state.lock,
+        name: state.profile.displayName,
+        onEraseAll: state.reset,
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) {
     return AppScope(
@@ -50,13 +59,13 @@ class CozyMoonApp extends StatelessWidget {
           // On a wide screen (the web preview on a computer), show a phone-sized app.
           builder: (context, child) => LayoutBuilder(
             builder: (context, c) => c.maxWidth <= 600
-                ? child!
+                ? _locked(child!)
                 : ColoredBox(
                     color: const Color(0xFFEDE3D6),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
-                        child: ClipRect(child: child),
+                        child: ClipRect(child: _locked(child!)),
                       ),
                     ),
                   ),
