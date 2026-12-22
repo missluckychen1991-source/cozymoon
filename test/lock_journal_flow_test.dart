@@ -1,4 +1,6 @@
 import 'package:cozymoon/app_state.dart';
+import 'package:cozymoon/cycle/cycle_models.dart';
+import 'package:cozymoon/cycle/cycle_store.dart';
 import 'package:cozymoon/journal/journal_store.dart';
 import 'package:cozymoon/lock/lock_controller.dart';
 import 'package:cozymoon/lock/pin_hasher.dart';
@@ -14,8 +16,21 @@ late FakeBiometrics bio;
 LockController _lock() => LockController(
     store: secrets, biometrics: bio, hasher: const PinHasher(iterations: 5));
 
-Future<AppState> _state() async {
+class FakeCloud extends NoCloud {
+  final docs = <String, DayLog>{};
+  @override
+  bool get available => true;
+  @override
+  Future<List<DayLog>> fetchAll() async => docs.values.toList();
+  @override
+  Future<void> put(DayLog log) async => docs[log.key] = log;
+  @override
+  Future<void> deleteEverything() async => docs.clear();
+}
+
+Future<AppState> _state({CycleCloud? cloud}) async {
   final state = AppState(
+    cycleTracker: CycleController(cloud: cloud),
     lock: _lock(),
     journal: JournalController(clock: () => DateTime(2026, 12, 3, 20)),
   );
@@ -117,10 +132,15 @@ void main() {
     expect(find.byKey(const Key('lock-screen')), findsNothing);
   });
 
-  testWidgets('start fresh from the lock screen erases everything',
+  testWidgets(
+      'start fresh from the lock screen erases the phone, not the backup',
       (tester) async {
     await _existingLock('2580');
-    final state = await _state();
+    final cloud = FakeCloud();
+    final state = await _state(cloud: cloud);
+    final tracker = state.cycleTracker;
+    await tracker.updateSettings(tracker.settings.copyWith(cloudBackup: true));
+    await tracker.logPeriod(tracker.today, tracker.today);
     await _start(tester, state);
 
     await tester.tap(find.byKey(const Key('forgot-pin')));
@@ -130,6 +150,8 @@ void main() {
     await tester.tap(find.byKey(const Key('erase-confirm')));
     await _settle(tester);
 
+    expect(tracker.logs, isEmpty);
+    expect(cloud.docs, hasLength(1));
     expect(state.lock.enabled, isFalse);
     expect(secrets.values, isEmpty);
     expect(find.byKey(const Key('lock-screen')), findsNothing);
