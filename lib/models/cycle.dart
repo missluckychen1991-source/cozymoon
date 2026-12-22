@@ -47,11 +47,13 @@ class CycleStatus {
     if (diff < 0) return unknown;
     final day = diff % length + 1;
     final phase = phaseFor(day, length);
-    final mode = (phase == Phase.menstrual || phase == Phase.lateLuteal)
-        ? Mode.cozyCocoon
-        : Mode.mainCharacter;
-    return CycleStatus(day: day, phase: phase, mode: mode);
+    return CycleStatus(day: day, phase: phase, mode: modeFor(phase));
   }
+
+  static Mode modeFor(Phase phase) =>
+      (phase == Phase.menstrual || phase == Phase.lateLuteal)
+          ? Mode.cozyCocoon
+          : Mode.mainCharacter;
 
   /// Ovulation is estimated at about 14 days before the next period.
   static Phase phaseFor(int day, int length) {

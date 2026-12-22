@@ -16,6 +16,23 @@ const _maxGapInsidePeriod = 2;
 /// Cycles used for the forecast, newest first.
 const maxCyclesUsed = 6;
 
+/// Pain from here up (out of 10) counts as severe.
+const severePainFrom = 7;
+
+/// Period pain often starts a day or two before the bleeding does.
+const painLeadDays = 2;
+
+/// The worst pain logged for [p], including the days just before it.
+int worstPain(Period p, Map<DateTime, DayLog> byDate) {
+  var worst = 0;
+  for (var d = addDays(p.start, -painLeadDays);
+      !d.isAfter(p.end);
+      d = addDays(d, 1)) {
+    worst = math.max(worst, byDate[d]?.pain ?? 0);
+  }
+  return worst;
+}
+
 /// Groups days with real bleeding (light or more) into periods, oldest first.
 List<Period> periodsFromLogs(Iterable<DayLog> logs) {
   final days = logs.where((l) => l.flow.isBleeding).map((l) => l.date).toList()
@@ -50,6 +67,7 @@ extension ConfidenceInfo on Confidence {
 }
 
 enum NoteKind {
+  hardDay,
   postMenopausalBleeding,
   noPeriod90,
   irregular,
@@ -58,6 +76,7 @@ enum NoteKind {
   longPeriod,
   heavyFlow,
   severePain,
+  painBetween,
   spotting,
   bleedingBetween,
 }
@@ -285,7 +304,9 @@ class CycleForecaster {
     final nextStart = addDays(lastStart, rounded);
     final earliest = addDays(nextStart, -spread);
     final latest = addDays(nextStart, spread);
-    final daysLate = math.max(0, daysBetween(latest, now));
+    // Still bleeding (or stopped yesterday), however long it has lasted.
+    final onPeriod = daysBetween(last.end, now) <= 1;
+    final daysLate = onPeriod ? 0 : math.max(0, daysBetween(latest, now));
 
     // Ovulation is about 14 days before the next period (luteal phase 12-16).
     final ovulation = addDays(nextStart, -14);
@@ -315,8 +336,7 @@ class CycleForecaster {
       notes: notes,
       daysLate: daysLate,
       cycleDay: daysBetween(lastStart, now) + 1,
-      onPeriod:
-          daysBetween(last.end, now) <= 1 && daysBetween(lastStart, now) < 10,
+      onPeriod: onPeriod,
       cycleLengths: recent,
     );
   }
@@ -331,6 +351,26 @@ class CycleForecaster {
   ) {
     final notes = <HealthNote>[];
     const doctor = 'It is worth mentioning to a doctor or nurse.';
+    final byDate = {for (final l in logs) l.date: l};
+
+    // Answer a very hard day straight away, even the first one ever logged.
+    final todayLog = byDate[now];
+    final painToday = todayLog?.pain ?? 0;
+    final floodingToday = todayLog?.flow == FlowLevel.veryHeavy;
+    if (painToday >= severePainFrom || floodingToday) {
+      notes.add(HealthNote(
+        NoteKind.hardDay,
+        painToday >= severePainFrom
+            ? 'Pain of $painToday/10 is a lot'
+            : 'That is a very heavy day',
+        'I\'m sorry today is this hard. Rest, warmth and your usual pain '
+        'relief are all fair game. Please get medical help today if you '
+        'soak a pad or tampon every hour, feel faint or pass out, have a '
+        'fever, can\'t keep fluids down, might be pregnant, or the pain is '
+        'sudden or much worse than your usual.',
+        urgent: true,
+      ));
+    }
 
     // Bleeding after a year without periods always needs a check.
     final gapBeforeLast = periods.length >= 2
@@ -397,48 +437,71 @@ class CycleForecaster {
     final lastThree =
         periods.length > 3 ? periods.sublist(periods.length - 3) : periods;
     if (lastThree.any((p) => p.length > 8)) {
-      notes.add(const HealthNote(
+      final current = lastThree.last;
+      final stillGoing =
+          current.length > 8 && daysBetween(current.end, now) <= 1;
+      notes.add(HealthNote(
         NoteKind.longPeriod,
-        'A long period',
-        'Bleeding for more than 8 days is worth checking, especially if it '
-            'keeps happening or you feel tired or dizzy. $doctor',
+        stillGoing ? 'Day ${current.length} of bleeding' : 'A long period',
+        stillGoing
+            ? 'Periods usually stop within 8 days. Please book a doctor soon, '
+                'and sooner if you feel dizzy, weak or short of breath.'
+            : 'Bleeding for more than 8 days is worth checking, especially if '
+                'it keeps happening or you feel tired or dizzy. $doctor',
+        urgent: stillGoing,
       ));
     }
 
-    final byDate = {for (final l in logs) l.date: l};
-    bool heavyIn(Period p) {
+    int daysWithFlow(Period p, FlowLevel atLeast) {
       var count = 0;
       for (var d = p.start; !d.isAfter(p.end); d = addDays(d, 1)) {
-        if (byDate[d]?.flow == FlowLevel.veryHeavy) count++;
+        if ((byDate[d]?.flow.index ?? 0) >= atLeast.index) count++;
       }
-      return count >= 2;
+      return count;
     }
 
-    if (lastThree.any(heavyIn)) {
-      notes.add(const HealthNote(
+    final veryHeavy =
+        lastThree.any((p) => daysWithFlow(p, FlowLevel.veryHeavy) >= 2);
+    if (veryHeavy ||
+        lastThree.any((p) => daysWithFlow(p, FlowLevel.heavy) >= 3)) {
+      notes.add(HealthNote(
         NoteKind.heavyFlow,
-        'Very heavy flow',
+        veryHeavy ? 'Very heavy flow' : 'Several heavy days',
         'Soaking through protection every hour or two, passing large clots, '
-            'or feeling faint can mean heavy menstrual bleeding, which is very '
-            'treatable and can lower your iron. $doctor',
+        'or feeling faint can mean heavy menstrual bleeding, which is very '
+        'treatable and can lower your iron. $doctor',
       ));
     }
 
-    int maxPain(Period p) {
-      var m = 0;
-      for (var d = addDays(p.start, -2); !d.isAfter(p.end); d = addDays(d, 1)) {
-        m = math.max(m, byDate[d]?.pain ?? 0);
-      }
-      return m;
-    }
-
-    if (lastThree.where((p) => maxPain(p) >= 7).length >= 2) {
+    if (lastThree.where((p) => worstPain(p, byDate) >= severePainFrom).length >=
+        2) {
       notes.add(const HealthNote(
         NoteKind.severePain,
         'Strong period pain',
         'Pain of 7/10 or more in two recent periods is not something you '
             'just have to put up with. Conditions like endometriosis, adenomyosis '
             'or fibroids can be helped. $doctor',
+      ));
+    }
+
+    // Strong pain away from any period in the last 3 months. The last two days
+    // are left out: they may be the run-up to a period that hasn't started.
+    final painfulDays = logs
+        .where((l) =>
+            (l.pain ?? 0) >= severePainFrom &&
+            daysBetween(l.date, now) <= 90 &&
+            daysBetween(l.date, now) > painLeadDays &&
+            !periods.any((p) =>
+                !l.date.isBefore(addDays(p.start, -painLeadDays)) &&
+                !l.date.isAfter(addDays(p.end, 1))))
+        .length;
+    if (painfulDays >= 2) {
+      notes.add(const HealthNote(
+        NoteKind.painBetween,
+        'Strong pain outside your period',
+        'You logged pain of 7/10 or more on days away from your period. '
+            'Pelvic or belly pain between periods has many causes, and most '
+            'can be treated. $doctor',
       ));
     }
 

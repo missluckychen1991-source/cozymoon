@@ -24,6 +24,9 @@ class FakeCloud implements CycleCloud {
 }
 
 class FakeScheduler implements ReminderScheduler {
+  bool allowed = true;
+  @override
+  Future<bool> notificationsAllowed() async => allowed;
   List<PlannedReminder> last = [];
   bool cancelled = false;
   @override

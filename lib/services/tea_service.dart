@@ -109,6 +109,9 @@ class TeaService {
             'Please reach out to one of the lines below.',
       );
     }
+    if (Safety.needsUrgentCare(text)) {
+      return const PrivateAnswer(friendNote: Safety.urgentText);
+    }
     final echoes = echoesFor(text, tag);
     if (shared) {
       try {

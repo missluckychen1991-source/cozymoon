@@ -93,7 +93,31 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           OutlinedButton(
+            key: const Key('erase-all'),
             onPressed: () async {
+              final sure = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Erase everything?'),
+                  content: const Text(
+                      'This removes your cycle logs, journal, chats, check-ins '
+                      'and settings from this phone, plus your private backup '
+                      'if you turned it on. It can\'t be undone.\n\n'
+                      'Anonymous posts you shared at the Tea Table stay there.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Keep my data'),
+                    ),
+                    TextButton(
+                      key: const Key('erase-all-confirm'),
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: const Text('Erase everything'),
+                    ),
+                  ],
+                ),
+              );
+              if (sure != true) return;
               await state.reset();
               if (context.mounted) {
                 Navigator.of(context).popUntil((r) => r.isFirst);

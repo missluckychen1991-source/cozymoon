@@ -46,6 +46,11 @@ String _d(DateTime d) => dayKey(d);
 
 /// A question she could ask about each kind of note.
 String questionFor(NoteKind kind) => switch (kind) {
+      NoteKind.hardDay =>
+        'I have had a day of severe pain or very heavy bleeding. What could '
+            'cause it, and when should I get urgent care?',
+      NoteKind.painBetween =>
+        'I get strong pain outside my period. What could be causing it?',
       NoteKind.postMenopausalBleeding =>
         'I have had bleeding after my periods stopped. What tests do I need?',
       NoteKind.noPeriod90 =>
@@ -109,13 +114,12 @@ VisitSummary buildVisitSummary({
     sections.add(SummarySection('Recent periods (newest first)', [
       for (final p in recentPeriods.reversed)
         () {
-          var maxPain = 0;
+          final maxPain = worstPain(p, byDate);
           var heaviest = FlowLevel.none;
           var veryHeavyDays = 0;
           for (var d = p.start; !d.isAfter(p.end); d = addDays(d, 1)) {
             final l = byDate[d];
             if (l == null) continue;
-            if ((l.pain ?? 0) > maxPain) maxPain = l.pain!;
             if (l.flow.index > heaviest.index) heaviest = l.flow;
             if (l.flow == FlowLevel.veryHeavy) veryHeavyDays++;
           }

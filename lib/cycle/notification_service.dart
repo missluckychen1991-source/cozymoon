@@ -70,6 +70,14 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
+  Future<bool> notificationsAllowed() async {
+    if (!await _init()) return true; // nothing to ask for, e.g. on the web
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.areNotificationsEnabled() ?? true;
+  }
+
+  @override
   Future<bool> requestPermission() async {
     if (!await _init()) return false;
     final android = _plugin.resolvePlatformSpecificImplementation<

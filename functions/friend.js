@@ -32,8 +32,37 @@ const CRISIS = [
   /\bnot safe at home\b/i,
 ];
 
+// Physical signs that need medical care today. Keep in step with _urgent in
+// lib/services/safety.dart.
+const URGENT = [
+  /\b(faint(ed|ing)|pass(ed|ing) out|black(ed|ing) out|collapsed)\b/i,
+  /\b(feel(ing)?|going to|gonna|about to|might|almost|nearly) (\w+ )?(faint|pass out|black out)\b/i,
+  /\b(soak|fill|bleed|bled|go|going|went|chang)\w*\b.{0,30}\b(pad|tampon|cup)s?\b.{0,25}\b(hourly|(every|each|per|an|in an|within an|every single|every half) hour)\b/i,
+  /\b(can'?t|cannot|won'?t|doesn'?t|not) stop(ping)? (the )?(bleeding|vomiting|throwing up)\b/i,
+  /\bbleeding (just )?(won'?t|will not|doesn'?t) stop\b/i,
+  /\bchest pains?\b/i,
+  /\bworst pain (of|in) my life\b/i,
+];
+
+const URGENT_TEXT =
+  "I'm putting the jokes away, because this matters. Fainting, soaking a pad or tampon every hour, " +
+  "bleeding that won't stop, or sudden severe pain needs medical care today.\n\n" +
+  'If it is happening now, call your local emergency number or go to the nearest emergency department. ' +
+  "Sit or lie down, don't drive yourself, and ask someone to stay with you if you can.\n\n" +
+  "If it has passed, please still call a doctor or nurse line today. I'm right here.";
+
+// Phones often type a curly apostrophe.
+const matches = (patterns, text) => {
+  const t = String(text || '').replace(/\u2019/g, "'");
+  return patterns.some((r) => r.test(t));
+};
+
 function needsCrisisSupport(text) {
-  return CRISIS.some((r) => r.test(text || ''));
+  return matches(CRISIS, text);
+}
+
+function needsUrgentCare(text) {
+  return matches(URGENT, text);
 }
 
 function systemPrompt({ vibe, nickname, mode, cycleDay, checkIn }) {
@@ -67,4 +96,4 @@ function toGeminiContents(history, message) {
   return contents;
 }
 
-module.exports = { needsCrisisSupport, systemPrompt, toGeminiContents };
+module.exports = { needsCrisisSupport, needsUrgentCare, URGENT_TEXT, systemPrompt, toGeminiContents };
