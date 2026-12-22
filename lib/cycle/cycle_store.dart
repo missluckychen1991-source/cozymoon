@@ -325,9 +325,10 @@ class CycleController extends ChangeNotifier {
     await updateSettings(_settings.copyWith(cloudBackup: false));
   }
 
-  /// Deletes every cycle log and reminder, on the phone and in the cloud.
-  Future<void> eraseAll() async {
-    await _cloudTry(cloud.deleteEverything);
+  /// Deletes every cycle log and reminder on the phone, and in the cloud too
+  /// unless [keepBackup] is set.
+  Future<void> eraseAll({bool keepBackup = false}) async {
+    if (!keepBackup) await _cloudTry(cloud.deleteEverything);
     await reminders.cancelAll();
     await _local.clear();
     _logs = {};

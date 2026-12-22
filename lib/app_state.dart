@@ -125,9 +125,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Wipes everything CozyMoon keeps on this phone, back to a new install.
-  Future<void> reset() async {
+  /// The cloud backup goes too unless [keepBackup] is set.
+  Future<void> reset({bool keepBackup = false}) async {
     await _store.clear();
-    await cycleTracker.eraseAll();
+    await cycleTracker.eraseAll(keepBackup: keepBackup);
     await rituals.eraseAll();
     await journal.eraseAll();
     await lock.disable();

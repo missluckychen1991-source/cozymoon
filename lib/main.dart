@@ -40,7 +40,8 @@ class CozyMoonApp extends StatelessWidget {
   Widget _locked(Widget child) => LockGate(
         lock: state.lock,
         name: state.profile.displayName,
-        onEraseAll: state.reset,
+        // Forgot her PIN: the lock screen promises the cloud backup stays.
+        onEraseAll: () => state.reset(keepBackup: true),
         child: child,
       );
 

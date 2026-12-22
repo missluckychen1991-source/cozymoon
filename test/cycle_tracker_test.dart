@@ -252,6 +252,21 @@ void main() {
       expect(again.logs, isEmpty);
     });
 
+    test('erase can keep the backup, which comes back when turned on',
+        () async {
+      final cloud = FakeCloud();
+      final c = make(cloud: cloud);
+      await c.load();
+      await c.updateSettings(c.settings.copyWith(cloudBackup: true));
+      await c.logPeriod(DateTime(2026, 3, 1), DateTime(2026, 3, 2));
+      await c.eraseAll(keepBackup: true);
+      expect(c.logs, isEmpty);
+      expect(c.settings.cloudBackup, isFalse);
+      expect(cloud.docs, hasLength(2));
+      await c.updateSettings(c.settings.copyWith(cloudBackup: true));
+      expect(c.logs, hasLength(2));
+    });
+
     test('reminders are re-planned when logs change', () async {
       final reminders = FakeScheduler();
       final c = make(reminders: reminders);
