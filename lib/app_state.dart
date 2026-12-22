@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cycle/cycle_models.dart' show addDays, dateOnly;
 import 'cycle/cycle_store.dart';
+import 'insights/phase_map.dart' show currentPhase;
 import 'journal/journal_store.dart';
 import 'lock/lock_controller.dart';
 import 'models/cycle.dart';
@@ -54,10 +56,28 @@ class AppState extends ChangeNotifier {
 
   Profile get profile => _profile;
   bool get loaded => _loaded;
-  CycleStatus get cycle => CycleStatus.from(_profile.lastPeriodStart,
-      cycleLength: _profile.cycleLength);
+
+  /// Today's cycle day, phase and mode, always in step with the tracker, so
+  /// Home never cheers about "energy" while she is bleeding, late or in pain.
+  CycleStatus get cycle {
+    final f = cycleTracker.forecast;
+    final day = f.cycleDay;
+    if (!f.hasData || day == null) return CycleStatus.unknown;
+    final phase = currentPhase(
+        cycleDay: day, cycleLength: f.roundedCycle, onPeriod: f.onPeriod)!;
+    final pain = cycleTracker.logFor(cycleTracker.today)?.pain ?? 0;
+    return CycleStatus(
+      day: day,
+      phase: phase,
+      mode: pain >= 5 ? Mode.cozyCocoon : CycleStatus.modeFor(phase),
+    );
+  }
+
+  static const _nightKey = 'cozymoon.night.v1';
 
   Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    nightMode = prefs.getBool(_nightKey) ?? false;
     _profile = await _store.load();
     await cycleTracker.load(
         seedLastStart: _profile.lastPeriodStart,
@@ -97,17 +117,27 @@ class AppState extends ChangeNotifier {
     update(_profile.copyWith(lastPeriodStart: lastStart, cycleLength: length));
   }
 
-  void toggleNight() {
+  Future<void> toggleNight() async {
     nightMode = !nightMode;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_nightKey, nightMode);
   }
 
+  /// Wipes everything CozyMoon keeps on this phone, back to a new install.
   Future<void> reset() async {
     await _store.clear();
     await cycleTracker.eraseAll();
     await rituals.eraseAll();
     await journal.eraseAll();
     await lock.disable();
+    // Chats, Tea Table drafts, lessons and anything added later: every saved
+    // key starts with "cozymoon.", so nothing private can be left behind.
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in prefs.getKeys().toList()) {
+      if (k.startsWith('cozymoon.')) await prefs.remove(k);
+    }
+    nightMode = false;
     _profile = const Profile();
     notifyListeners();
   }

@@ -96,6 +96,11 @@ class _CycleScreenState extends State<CycleScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
               _ForecastCard(controller: c, forecast: f),
+              // What needs attention soon comes before the buttons.
+              for (final n in f.notes.where((n) => n.urgent)) ...[
+                const SizedBox(height: 12),
+                _NoteCard(note: n),
+              ],
               const SizedBox(height: 12),
               _QuickActions(
                 controller: c,
@@ -103,7 +108,7 @@ class _CycleScreenState extends State<CycleScreen> {
                 onLogDates: () => _logDates(c),
                 onLogToday: () => _openDay(c, c.today),
               ),
-              for (final n in f.notes) ...[
+              for (final n in f.notes.where((n) => !n.urgent)) ...[
                 const SizedBox(height: 12),
                 _NoteCard(note: n),
               ],
@@ -117,6 +122,10 @@ class _CycleScreenState extends State<CycleScreen> {
                     label: const Text('Make a doctor-visit summary'),
                   ),
                 ),
+              if (c.shouldOfferReminders) ...[
+                const SizedBox(height: 12),
+                _ReminderOffer(controller: c),
+              ],
               const SizedBox(height: 12),
               SelfCareCard(
                 controller: c,
@@ -205,7 +214,7 @@ class _ForecastCard extends StatelessWidget {
             key: const Key('forecast-range'),
             style: t.bodyLarge,
           )
-        else
+        else if (f.earliest!.isAfter(today))
           Text(
               'Next one likely ${shortDate(f.earliest!)} to ${shortDate(f.latest!)}',
               style: t.bodyLarge),
@@ -373,6 +382,49 @@ class _NoteCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks before the phone's own permission pop-up, so it makes sense.
+class _ReminderOffer extends StatelessWidget {
+  const _ReminderOffer({required this.controller});
+  final CycleController controller;
+
+  Future<void> _turnOn(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final allowed = await controller.acceptReminders();
+    messenger.showSnackBar(SnackBar(
+        content: Text(allowed
+            ? 'Done. I\'ll nudge you before your next period 💛'
+            : remindersBlockedText)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+        key: const Key('reminder-offer'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('🔔 Want a heads-up before your next period?',
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            const Text('Your phone will ask if CozyMoon may send '
+                'notifications. The wording stays discreet.'),
+            OverflowBar(alignment: MainAxisAlignment.end, children: [
+              TextButton(
+                key: const Key('reminder-offer-no'),
+                onPressed: controller.declineReminders,
+                child: const Text('No thanks'),
+              ),
+              TextButton(
+                key: const Key('reminder-offer-yes'),
+                onPressed: () => _turnOn(context),
+                child: const Text('Yes, remind me'),
+              ),
+            ]),
+          ]),
+        ),
+      );
 }
 
 /// A month grid: logged period days, predicted days and the fertile window.

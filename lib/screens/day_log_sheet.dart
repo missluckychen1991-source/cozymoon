@@ -4,22 +4,42 @@ import '../cycle/cycle_models.dart';
 import '../cycle/cycle_store.dart';
 import 'cycle_screen.dart' show shortDate;
 
+/// Opens the log for [day]. Closing it any other way than Save (a tap
+/// outside, a swipe, the back button) still keeps what she entered, with Undo.
 Future<void> showDayLogSheet(
-    BuildContext context, CycleController controller, DateTime day) {
-  return showModalBottomSheet<void>(
+    BuildContext context, CycleController controller, DateTime day) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final before = controller.logFor(day);
+  DayLog? draft;
+  final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => DayLogSheet(controller: controller, day: day),
+    builder: (_) => DayLogSheet(
+        controller: controller, day: day, onChanged: (log) => draft = log),
   );
+  final unsaved = draft;
+  if (saved == true || unsaved == null) return;
+  await controller.saveDay(unsaved);
+  messenger.showSnackBar(SnackBar(
+    content: const Text('Saved what you entered 💛'),
+    action: SnackBarAction(
+      label: 'Undo',
+      onPressed: () => controller.saveDay(before ?? DayLog(date: day)),
+    ),
+  ));
 }
 
 /// Log one day: flow, pain, mood, symptoms and a private note.
 class DayLogSheet extends StatefulWidget {
-  const DayLogSheet({super.key, required this.controller, required this.day});
+  const DayLogSheet(
+      {super.key, required this.controller, required this.day, this.onChanged});
   final CycleController controller;
   final DateTime day;
+
+  /// Called with the unsaved log each time she changes something.
+  final ValueChanged<DayLog>? onChanged;
 
   @override
   State<DayLogSheet> createState() => _DayLogSheetState();
@@ -36,9 +56,16 @@ class _DayLogSheetState extends State<DayLogSheet> {
     super.dispose();
   }
 
+  DayLog get _current => _log.copyWith(note: _note.text.trim());
+
+  void _change(DayLog log) {
+    setState(() => _log = log);
+    widget.onChanged?.call(_current);
+  }
+
   Future<void> _save() async {
-    await widget.controller.saveDay(_log.copyWith(note: _note.text.trim()));
-    if (mounted) Navigator.of(context).pop();
+    await widget.controller.saveDay(_current);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
@@ -58,7 +85,7 @@ class _DayLogSheetState extends State<DayLogSheet> {
               FilterChip(
                 label: Text(s.label),
                 selected: _log.symptoms.contains(s),
-                onSelected: (on) => setState(() => _log = _log.copyWith(
+                onSelected: (on) => _change(_log.copyWith(
                     symptoms: on
                         ? {..._log.symptoms, s}
                         : ({..._log.symptoms}..remove(s)))),
@@ -79,7 +106,7 @@ class _DayLogSheetState extends State<DayLogSheet> {
                     ? 'Today, ${shortDate(widget.day)}'
                     : shortDate(widget.day),
                 style: t.titleLarge),
-            heading('FlowLevel'),
+            heading('Flow'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final f in FlowLevel.values)
                 ChoiceChip(
@@ -87,8 +114,7 @@ class _DayLogSheetState extends State<DayLogSheet> {
                   label: Text(
                       f == FlowLevel.none ? f.label : '${f.emoji} ${f.label}'),
                   selected: _log.flow == f,
-                  onSelected: (_) =>
-                      setState(() => _log = _log.copyWith(flow: f)),
+                  onSelected: (_) => _change(_log.copyWith(flow: f)),
                 ),
             ]),
             heading(_log.pain == null
@@ -103,14 +129,12 @@ class _DayLogSheetState extends State<DayLogSheet> {
                   max: 10,
                   divisions: 10,
                   label: '${_log.pain ?? 0}',
-                  onChanged: (v) =>
-                      setState(() => _log = _log.copyWith(pain: v.round())),
+                  onChanged: (v) => _change(_log.copyWith(pain: v.round())),
                 ),
               ),
               if (_log.pain != null)
                 TextButton(
-                  onPressed: () =>
-                      setState(() => _log = _log.copyWith(clearPain: true)),
+                  onPressed: () => _change(_log.copyWith(clearPain: true)),
                   child: const Text('Clear'),
                 ),
             ]),
@@ -120,7 +144,7 @@ class _DayLogSheetState extends State<DayLogSheet> {
                 FilterChip(
                   label: Text('${m.emoji} ${m.label}'),
                   selected: _log.moods.contains(m),
-                  onSelected: (on) => setState(() => _log = _log.copyWith(
+                  onSelected: (on) => _change(_log.copyWith(
                       moods: on
                           ? {..._log.moods, m}
                           : ({..._log.moods}..remove(m)))),
@@ -136,6 +160,7 @@ class _DayLogSheetState extends State<DayLogSheet> {
               controller: _note,
               maxLines: 3,
               maxLength: 500,
+              onChanged: (_) => widget.onChanged?.call(_current),
               decoration: const InputDecoration(
                   hintText: 'Anything else? Only you can see this.'),
             ),

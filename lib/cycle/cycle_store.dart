@@ -143,6 +143,8 @@ class NoCloud implements CycleCloud {
 
 /// Schedules notifications. See notification_service.dart.
 abstract class ReminderScheduler {
+  /// Whether the phone currently lets CozyMoon show notifications.
+  Future<bool> notificationsAllowed();
   Future<bool> requestPermission();
   Future<void> schedule(List<PlannedReminder> reminders);
   Future<void> cancelAll();
@@ -151,12 +153,17 @@ abstract class ReminderScheduler {
 class NoReminders implements ReminderScheduler {
   const NoReminders();
   @override
+  Future<bool> notificationsAllowed() async => true;
+  @override
   Future<bool> requestPermission() async => false;
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {}
   @override
   Future<void> cancelAll() async {}
 }
+
+const remindersBlockedText = 'Notifications are blocked for CozyMoon, so '
+    'reminders can\'t show. You can allow them in your phone\'s settings.';
 
 /// Holds her logs, settings and the forecast built from them.
 class CycleController extends ChangeNotifier {
@@ -180,6 +187,7 @@ class CycleController extends ChangeNotifier {
   int _typicalLength = 28;
   Forecast? _forecast;
   String? syncError;
+  bool _allowed = true;
 
   /// Called when the forecast changes, so the rest of the app (Home's
   /// Cozy Cocoon mode, the friend chat) uses the same dates.
@@ -196,6 +204,40 @@ class CycleController extends ChangeNotifier {
             lifeStage: _settings.lifeStage, typicalCycleLength: _typicalLength),
         today: today,
       );
+
+  /// True when period reminders are on but the phone would not show them.
+  bool get shouldOfferReminders =>
+      !_allowed && _settings.reminders.periodSoon && forecast.hasData;
+
+  Future<void> _checkAllowed() async {
+    try {
+      final allowed = await reminders.notificationsAllowed();
+      if (allowed == _allowed) return;
+      _allowed = allowed;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Notification permission unknown: $e');
+    }
+  }
+
+  /// Asks the phone for permission. Returns whether reminders can show.
+  Future<bool> askForNotifications() async {
+    await reminders.requestPermission();
+    await _checkAllowed();
+    if (_allowed) await rescheduleReminders();
+    return _allowed;
+  }
+
+  /// "Yes, remind me". If the phone says no, the switch goes off too, so
+  /// Settings never claims a reminder that can't arrive.
+  Future<bool> acceptReminders() async {
+    final allowed = await askForNotifications();
+    if (!allowed) await declineReminders();
+    return allowed;
+  }
+
+  Future<void> declineReminders() => updateSettings(_settings.copyWith(
+      reminders: _settings.reminders.copyWith(periodSoon: false)));
 
   List<Period> get periods => periodsFromLogs(_logs.values);
 
@@ -214,6 +256,7 @@ class CycleController extends ChangeNotifier {
       await _local.save(_logs, _settings);
     }
     _changed(notifyApp: false);
+    unawaited(_checkAllowed());
     if (_settings.cloudBackup) unawaited(_pullFromCloud());
   }
 

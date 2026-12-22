@@ -19,7 +19,12 @@ class CycleSettingsScreen extends StatelessWidget {
   Future<void> _setReminders(BuildContext context, CycleSettings s,
       {bool askPermission = false}) async {
     await _set(s);
-    if (askPermission) await controller.reminders.requestPermission();
+    if (!askPermission) return;
+    final allowed = await controller.askForNotifications();
+    if (!allowed && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text(remindersBlockedText)));
+    }
   }
 
   @override
@@ -337,7 +342,7 @@ class ScreeningsScreen extends StatelessWidget {
                               }
                               await _update(next);
                               if (v) {
-                                await controller.reminders.requestPermission();
+                                await controller.askForNotifications();
                               }
                             },
                           ),

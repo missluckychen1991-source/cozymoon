@@ -55,6 +55,11 @@ class FriendService {
       );
     }
 
+    // Before the daily limit and the offline replies, so it always shows.
+    if (Safety.needsUrgentCare(message)) {
+      return const FriendReply(text: Safety.urgentText);
+    }
+
     final suggestions = _suggestionsFor(profile, cycle);
 
     if (!_withinLimit()) {

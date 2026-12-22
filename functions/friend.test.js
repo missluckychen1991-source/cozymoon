@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { needsCrisisSupport, systemPrompt, toGeminiContents } = require('./friend');
+const { needsCrisisSupport, needsUrgentCare, systemPrompt, toGeminiContents } = require('./friend');
 
 test('crisis check', () => {
   assert.ok(needsCrisisSupport('I want to kill myself'));
@@ -20,4 +20,13 @@ test('history is mapped and capped', () => {
   const c = toGeminiContents(history, 'hi');
   assert.strictEqual(c.length, 13);
   assert.deepStrictEqual(c.at(-1), { role: 'user', parts: [{ text: 'hi' }] });
+});
+
+test('urgent physical signs', () => {
+  for (const t of ["I'm soaking a pad every hour", 'I just fainted', 'the bleeding won\u2019t stop', 'changing my pad every hour']) {
+    assert.ok(needsUrgentCare(t), t);
+  }
+  for (const t of ['these cramps are killing me', 'I change my pad every 4 hours', "I can't stop crying"]) {
+    assert.ok(!needsUrgentCare(t), t);
+  }
 });

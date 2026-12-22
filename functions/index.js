@@ -4,7 +4,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
-const { needsCrisisSupport, systemPrompt, toGeminiContents } = require('./friend');
+const { needsCrisisSupport, needsUrgentCare, URGENT_TEXT, systemPrompt, toGeminiContents } = require('./friend');
 const tea = require('./tea');
 const { generate } = require('./gemini');
 const seedPosts = require('./seed_posts.json');
@@ -29,6 +29,8 @@ exports.friendChat = onCall(
           "Please reach out to someone who can be with you. I'm still here, and we can keep talking.",
       };
     }
+
+    if (needsUrgentCare(message)) return { crisis: false, text: URGENT_TEXT };
 
     let text;
     try {
@@ -107,6 +109,7 @@ exports.teaFirstAnswer = onCall(opts, async (request) => {
   const text = typeof data.text === 'string' ? data.text.trim().slice(0, 1000) : '';
   if (!text) throw new HttpsError('invalid-argument', 'text is required');
   if (needsCrisisSupport(text)) return { crisis: true, text: CRISIS_TEXT };
+  if (needsUrgentCare(text)) return { crisis: false, text: URGENT_TEXT };
   try {
     const answer = await generate(GEMINI_API_KEY.value(), {
       system: tea.firstAnswerPrompt(data),
